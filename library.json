@@ -1,0 +1,14 @@
+{
+  "title": "ספרייה לדוגמה",
+  "about": "שלושה שיעורים קצרים על איך בונים ספרייה כזאת: להקליט, לסכם ולשמור על הפרטיות.",
+  "speaker": "המרצה",
+  "kinds": {
+    "gemara": { "name": "שיעור גמרא", "question": true },
+    "shiur": { "name": "שיעור" },
+    "farbrengen": { "name": "התוועדות" }
+  },
+  "permission": "השיעורים לדוגמה נכתבו בשביל הספרייה הזאת והוקראו בקול של מחשב.",
+  "rights": "",
+  "repo": "sagi770/shiur-library",
+  "credit": { "text": "נבנה ע״י שגיא טויל – הדרכה, ליווי והטמעת AI", "url": "https://x-technologies.co.il" }
+}

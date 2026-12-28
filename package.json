@@ -1,0 +1,45 @@
+{
+  "name": "shiur-library",
+  "version": "0.1.0",
+  "description": "Turns a Google Drive folder of recorded lessons, or a WhatsApp group export, into a searchable website of transcripts and summaries. The transcription runs on your own computer.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "import": "node pipeline/run.mjs bring",
+    "transcribe": "node pipeline/run.mjs transcribe",
+    "studio": "node studio/server.mjs",
+    "review": "node scripts/review.mjs",
+    "share": "node scripts/share.mjs",
+    "summarize": "node scripts/summarize.mjs",
+    "tasks": "node scripts/tasks.mjs",
+    "check": "node scripts/check.mjs",
+    "source": "node scripts/source.mjs",
+    "status": "node scripts/status.mjs",
+    "content": "node scripts/build-content.mjs",
+    "predev": "npm run content",
+    "dev": "next dev -H 127.0.0.1",
+    "prebuild": "npm run content",
+    "build": "next build",
+    "start": "node scripts/serve.mjs",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test 'tests/*.test.mjs'",
+    "verify": "npm run content && npm run lint && npm run typecheck && npm test && npm run check",
+    "test:pipeline": "uv run --no-project --python 3.12 python -m unittest discover -s pipeline/tests -t ."
+  },
+  "dependencies": {
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "typescript": "^5.9.3"
+  }
+}

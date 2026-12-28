@@ -1,0 +1,18 @@
+node_modules/
+.next/
+out/
+.vercel/
+next-env.d.ts
+*.tsbuildinfo
+.DS_Store
+.env*
+__pycache__/
+
+# The recordings, the group chat and the full transcripts stay on your computer.
+# Only what `npm run share` writes into content/ leaves it.
+work/
+*.zip
+
+# Written by `npm run content`
+generated/
+public/data/

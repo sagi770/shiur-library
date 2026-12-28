@@ -1,0 +1,15 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./work/**)",
+      "Bash(npm run review)",
+      "Bash(npm run review:*)"
+    ]
+  },
+  "sandbox": {
+    "enabled": true,
+    "autoAllowBashIfSandboxed": false,
+    "allowUnsandboxedCommands": false,
+    "excludedCommands": ["npm *", "npx *", "git push *", "git pull *", "git fetch *", "gh *", "vercel *", "brew *"]
+  }
+}
