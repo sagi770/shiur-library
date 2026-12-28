@@ -6,6 +6,8 @@
 
 Years of lessons sit in a Google Drive folder or in a WhatsApp group. Nobody can search them, and nobody remembers in which recording a question was answered. Give this tool the link to the folder, or the ZIP file of the group, and it makes a website out of them. Every lesson gets a page with its questions, answers, sources and conclusions, and with the text of the recording next to them. Everything has its time in the recording.
 
+**[See an example library](https://sagi770.github.io/shiur-library/)**
+
 - **The transcription runs on your computer.** The tool sends the recordings nowhere.
 - **You decide what is published.** The text stays on your computer too, until you have read it and taken out what is private.
 - **An AI agent writes the summaries.** It can be one that you already use, Claude Code or Codex. Or ask volunteers for help, through [code-gemach](https://github.com/sagi770/code-gemach).
