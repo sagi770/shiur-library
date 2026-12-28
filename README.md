@@ -18,7 +18,7 @@ The website and the studio are in Hebrew, and so are the lessons that it was mad
 
 ![The page of one lesson: its question, the idea that answers it, a short summary, and the chapters with their times](docs/images/lesson.png)
 
-The three lessons in this repository are an example. They were written for it, and a computer voice reads them. They leave when your first recording comes in.
+The three lessons in this repository are an example. They were written for it, and a computer voice reads them. They leave when your first recording comes in, and the name of the example leaves with them.
 
 ## What you need
 

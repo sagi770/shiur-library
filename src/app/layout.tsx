@@ -9,7 +9,7 @@ const sans = Assistant({ subsets: ['hebrew', 'latin'], variable: '--font-sans' }
 
 export function generateMetadata(): Metadata {
   const { title, about } = getLibrary()
-  return { title: { default: title, template: `%s | ${title}` }, description: about }
+  return { title: { default: title, template: `%s | ${title}` }, description: about || undefined }
 }
 export const viewport: Viewport = { themeColor: [{ media: '(prefers-color-scheme: light)', color: '#e4ebee' }, { media: '(prefers-color-scheme: dark)', color: '#111b1f' }] }
 

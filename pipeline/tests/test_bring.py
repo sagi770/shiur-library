@@ -196,14 +196,31 @@ class Import(unittest.TestCase):
     def test_the_samples_go_when_the_first_recording_comes(self):
         library.write_catalog([{"id": "001", "date": None, "key": "x", "seconds": 60, "name": "דוגמה", "sample": True}])
         library.write(library.CONTENT / "lessons" / "001.md", "x")
-        library.write(library.ROOT / "library.json", '{\n  "title": "ספרייה",\n  "permission": "הדוגמה \\"שלנו\\"",\n  "repo": "sagi770/shiur-library"\n}\n')
+        example = {name: was for name, (was, _) in bring.EXAMPLE.items()}
+        library.write(library.ROOT / "library.json", json.dumps({**example, "speaker": "המרצה"}, ensure_ascii=False, indent=2))
         sound(self.dir / "in" / "שיעור 1.mp3", 300, made="2025-01-01T10:00:00Z")
         self.run_import(self.dir / "in", "--min-minutes", 0, "--dry-run")
         self.assertEqual(library.catalog()[0]["id"], "001")
         self.run_import(self.dir / "in", "--min-minutes", 0)
         self.assertEqual([e["id"] for e in library.catalog()], ["2025-01-01"])
         self.assertFalse((library.CONTENT / "lessons" / "001.md").exists())
-        self.assertEqual(library.config(), {"title": "ספרייה", "permission": "", "repo": ""})  # neither is about these recordings
+        self.assertEqual(library.config(), {"title": "ספריית השיעורים", "about": "", "permission": "", "repo": "", "speaker": "המרצה"})
+
+    def test_what_the_owner_wrote_before_the_first_recording_stays(self):
+        library.write_catalog([{"id": "001", "date": None, "key": "x", "seconds": 60, "name": "דוגמה", "sample": True}])
+        mine = {"title": "שיעורי \"הבוקר\"", "about": "שיעור יומי.", "permission": "הרב הסכים בכתב, 1.1.2025", "repo": "someone/lessons"}
+        library.write(library.ROOT / "library.json", json.dumps(mine, ensure_ascii=False, indent=2))
+        sound(self.dir / "in" / "שיעור 1.mp3", 300, made="2025-01-01T10:00:00Z")
+        self.run_import(self.dir / "in", "--min-minutes", 0)
+        self.assertEqual([e["id"] for e in library.catalog()], ["2025-01-01"])
+        self.assertEqual(library.config(), mine)
+
+    def test_the_example_library_is_known_by_its_own_words(self):
+        root = Path(bring.__file__).resolve().parent.parent
+        if not any(e.get("sample") for e in json.loads((root / "content" / "catalog.json").read_text(encoding="utf-8"))):
+            self.skipTest("the example lessons are gone")
+        settings = json.loads((root / "library.json").read_text(encoding="utf-8"))
+        self.assertEqual({name: settings[name] for name in bring.EXAMPLE}, {name: was for name, (was, _) in bring.EXAMPLE.items()})
 
     def test_a_place_that_is_no_good(self):
         for place, why in {"https://example.com/lessons": "isn't a Google Drive folder", self.dir / "nothing": "no such folder"}.items():

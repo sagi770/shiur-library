@@ -22,4 +22,6 @@ const next = Object.keys(NEXT).find((what) => count[what] && NEXT[what])
 if (next) console.log(`Next: ${NEXT[next]}`)
 else if (all.some(halfway)) console.log('Next: npm run summarize, to compare the last summaries with their transcripts')
 else console.log('Next: npm run dev to see the site, npm run build to make it')
-if (count.transcribed && !config().permission?.trim()) console.log('Before anything is shared: who agreed to publish? Write it in library.json, under "permission".')
+const { title, about, permission } = config()
+if (title === 'ספריית השיעורים' && !about?.trim()) console.log('Give the library its name, and write one sentence about it: library.json, "title" and "about".') // as pipeline/bring.py leaves them
+if (count.transcribed && !permission?.trim()) console.log('Before anything is shared: who agreed to publish? Write it in library.json, under "permission".')

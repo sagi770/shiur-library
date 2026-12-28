@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { ENTRY, FULL, library, SUMMARY } from './help.mjs'
+import { CONFIG, ENTRY, FULL, library, SUMMARY } from './help.mjs'
 
 const other = { ...ENTRY, id: '2026-01-11', date: '2026-01-11', key: 'bbbbbbbbbbbb', name: undefined, series: 'שיעור שבועי' }
 const hidden = { ...ENTRY, id: '2026-01-18', date: '2026-01-18', key: 'cccccccccccc', name: 'לא אושר עדיין' }
@@ -52,6 +52,12 @@ test('status says how far every lesson is, and what comes next', () => {
   assert.match(text, /2026-01-11 +10:00 +shared/)
   assert.match(text, /2026-01-18 +10:00 +transcribed/)
   assert.match(text, /3 lessons, 0\.5 hours/)
+  assert.doesNotMatch(text, /Give the library/)
+})
+
+test('status asks for a name when the example left and nobody gave one', () => {
+  const lib = library({ ...files, 'library.json': { ...CONFIG, title: 'ספריית השיעורים', about: '' } })
+  assert.match(lib.run('scripts/status.mjs').text, /Give the library its name/)
 })
 
 test('check compares a summary with the transcript, and finds links that lead nowhere', () => {

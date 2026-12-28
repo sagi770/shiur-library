@@ -184,7 +184,7 @@ function settings() {
     approver: h('input', { type: 'text', value: config.approver ?? '', maxLength: 200, placeholder: 'למשל: הרב כהן, או מי שהיה בשיעור' }),
     repo: h('input', { type: 'text', value: config.repo ?? '', maxLength: 140, dir: 'ltr', placeholder: 'owner/name' }),
   }
-  return h('details', { className: 'card', open: state.lessons.every((l) => l.sample) },
+  return h('details', { className: 'card', open: state.lessons.every((l) => l.sample) || !config.permission?.trim() },
     h('summary', null, 'פרטי הספרייה'),
     field('השם שלה', inputs.title), field('משפט אחד עליה', inputs.about),
     field('איך לקרוא בתמלול למי שמלמד', inputs.speaker, 'הרב, הרבנית, המרצה.'),

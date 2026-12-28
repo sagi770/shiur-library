@@ -53,6 +53,7 @@ test('the files for code-gemach keep to its limits', () => {
     assert.ok(one.expected_quote.length <= 300)
     assert.deepEqual(one.lesson, { permission: CONFIG.permission, check: `npm run check -- ${entry.id}`, approver: CONFIG.approver })
   }
+  assert.deepEqual(Object.values(yaml(task({ ...ENTRY, issue: 7, seconds: 70 }, CONFIG)).title).map((text) => text.split(', ').at(-1)), ['1 minute', 'דקה אחת'])
   assert.deepEqual([600, 5400, 9000].map((seconds) => yaml(task({ ...long, seconds }, CONFIG)).size), ['small', 'medium', 'large'])
 })
 

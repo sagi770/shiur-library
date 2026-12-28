@@ -278,17 +278,27 @@ def ids(new, taken):
         yield f
 
 
+EXAMPLE = {  # what library.json says about the lessons that the library came with, and what it says when they are gone
+    "title": ("ספרייה לדוגמה", "ספריית השיעורים"),
+    "about": ("שלושה שיעורים קצרים על איך בונים ספרייה כזאת: להקליט, לסכם ולשמור על הפרטיות.", ""),
+    "permission": ("השיעורים לדוגמה נכתבו בשביל הספרייה הזאת והוקראו בקול של מחשב.", ""),
+    "repo": ("sagi770/shiur-library", ""),
+}
+
+
 def drop_samples(entries):
-    """The first real recording replaces the lessons that the library came with. The permission to publish them and the address of their repo go too:
-    neither is yours."""
+    """The first real recording replaces the lessons that the library came with. What library.json says about them goes too, and what the owner
+    already wrote there stays."""
     samples = [e for e in entries if e.get("sample")]
     for e in samples:
         for path in (library.CONTENT / "transcripts" / f"{e['id']}.txt", library.CONTENT / "lessons" / f"{e['id']}.md"):
             path.unlink(missing_ok=True)
     if samples:
         settings = library.ROOT / "library.json"
-        text = re.sub(r'("permission": )"(?:[^"\\]|\\.)*"', r'\1""', settings.read_text(encoding="utf-8"))
-        library.write(settings, text.replace('"repo": "sagi770/shiur-library"', '"repo": ""'))
+        text = settings.read_text(encoding="utf-8")
+        for name, (was, now) in EXAMPLE.items():
+            text = text.replace(f'"{name}": {json.dumps(was, ensure_ascii=False)}', f'"{name}": {json.dumps(now, ensure_ascii=False)}')
+        library.write(settings, text)
     return [e for e in entries if not e.get("sample")]
 
 

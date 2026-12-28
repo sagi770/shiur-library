@@ -10,7 +10,7 @@ export default function About() {
   const written = heads.filter((h) => h.kind).length
   return (
     <>
-      <header className="head"><div className="wrap"><h1>על הספרייה</h1><p>{about}</p></div></header>
+      <header className="head"><div className="wrap"><h1>על הספרייה</h1>{about && <p>{about}</p>}</div></header>
       <div className="wrap section prose">
         <h2>איך היא נעשתה</h2>
         <p>ההקלטות תומללו במחשב של בעלי הספרייה, במודלים שרצים עליו, בלי לשלוח את ההקלטה לשום מקום. מודל אחד כותב את המילים, ומודל אחר מבחין בין הקולות. ״{speaker}״ הוא מי שדיבר הכי הרבה בהקלטה, ושאר הקולות מסומנים במספרים.</p>

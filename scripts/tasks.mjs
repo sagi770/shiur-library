@@ -14,12 +14,13 @@ export const expected = (id) => `One new file, content/lessons/${id}.md, in Hebr
 
 const day = (iso, locale) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${iso}T12:00:00Z`))
 const minutes = (entry) => Math.max(1, Math.round(entry.seconds / 60))
+const long = (n) => (n === 1 ? '1 minute' : `${n} minutes`)
 const short = (text, most) => (text.length <= most ? text : `${text.slice(0, most - 1).trimEnd()}…`)
 
 /** The text of one issue. People read it, and so do their agents. */
 export function issue(entry, { repo = 'OWNER/REPO', approver = '' }, words) {
   const file = (path) => `[\`${path}\`](https://github.com/${repo}/blob/main/${path})`
-  const title = `Write the summary of a recorded lesson: ${entry.date ? `${day(entry.date, 'en-GB')}, ` : ''}${minutes(entry)} minutes (${entry.id})`
+  const title = `Write the summary of a recorded lesson: ${entry.date ? `${day(entry.date, 'en-GB')}, ` : ''}${long(minutes(entry))} (${entry.id})`
   const body = `<div dir="rtl">
 
 השיעור ״${name(entry)}״ הוקלט ותומלל, ועוד אין לו סיכום. הסיכום פותח אותו לכל מי שלא היה שם: אפשר למצוא מה נשאל, מה ענו ובאיזו דקה. סוכן של בינה מלאכותית כותב, ומי שמפעיל אותו קורא את התוצאה ומשווה אותה לתמלול.
@@ -28,7 +29,7 @@ export function issue(entry, { repo = 'OWNER/REPO', approver = '' }, words) {
 
 ## What is there today
 
-The recording "${name(entry)}"${entry.date ? ` of ${day(entry.date, 'en-GB')}` : ''} takes ${minutes(entry)} minutes. A program transcribed it, and the text is in ${file(paths.shared(entry.id))}. It has no summary. The only way to find out what was said is to read ${words.toLocaleString('en')} words that a program wrote down by ear.
+The recording "${name(entry)}"${entry.date ? ` of ${day(entry.date, 'en-GB')}` : ''} takes ${long(minutes(entry))}. A program transcribed it, and the text is in ${file(paths.shared(entry.id))}. It has no summary. The only way to find out what was said is to read ${words.toLocaleString('en')} words that a program wrote down by ear.
 
 ## What is wanted
 
@@ -87,17 +88,17 @@ notes: ${folded('No npm install: npm run check, npm run source and npm test need
 }
 
 export function task(entry, { repo, permission, approver }) {
-  const long = minutes(entry)
+  const length = minutes(entry)
   return `issue: https://github.com/${repo}/issues/${entry.issue}
 kind: feature
 title:
-  en: ${folded(`Write the summary of a recorded lesson${entry.date ? ` of ${day(entry.date, 'en-GB')}` : ''}, ${long} minutes`, 4)}
-  he: ${folded(`לסכם את השיעור ״${short(name(entry), 50)}״, ${long} דקות`, 4)}
+  en: ${folded(`Write the summary of a recorded lesson${entry.date ? ` of ${day(entry.date, 'en-GB')}` : ''}, ${long(length)}`, 4)}
+  he: ${folded(`לסכם את השיעור ״${short(name(entry), 50)}״, ${length === 1 ? 'דקה אחת' : `${length} דקות`}`, 4)}
 summary:
   en: ${folded('The lesson was recorded and transcribed, and it has no summary, so nobody can find what was said in it. Write one file in Hebrew by the guide of the project: the question, how the lesson unfolded, who asked and who answered, the sources and the conclusions, each with its time. A check compares the quotes with the transcript.', 4)}
   he: ${folded('השיעור הוקלט ותומלל, ואין לו סיכום, אז אי אפשר למצוא מה נאמר בו. צריך לכתוב קובץ אחד בעברית לפי המדריך של הפרויקט: השאלה, מהלך השיעור, מי שאל ומי ענה, המקורות והמסקנות, עם הדקה של כל דבר. בדיקה אוטומטית משווה את הציטוטים לתמלול.', 4)}
 expected_quote: ${folded(expected(entry.id), 2)}
-size: ${long <= 45 ? 'small' : long <= 120 ? 'medium' : 'large'}
+size: ${length <= 45 ? 'small' : length <= 120 ? 'medium' : 'large'}
 touches: lesson
 lesson:
   permission: ${folded(permission, 4)}

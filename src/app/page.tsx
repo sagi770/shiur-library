@@ -20,7 +20,7 @@ export default function Home() {
       <section className="cover">
         <div className="wrap">
           <h1>{title}</h1>
-          <p className="cover-sub">{about}</p>
+          {about && <p className="cover-sub">{about}</p>}
           <form className="cover-search" action={`${base}/search/`} role="search">
             <input name="q" type="search" placeholder="מילה, מקור או נושא" aria-label="חיפוש בשיעורים" required />
             <button>חיפוש</button>
