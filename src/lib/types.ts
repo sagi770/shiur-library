@@ -8,6 +8,7 @@ export type Library = {
   transcripts?: string // how to get one, in a library that doesn't publish them
   rights: string // what others may do with the lessons themselves
   repo?: string // owner/name on GitHub: turns on the links for corrections
+  issue?: number // the issue above all the tasks for volunteers. `npm run tasks -- --open` writes it
   credit?: { text: string; url: string }
 }
 

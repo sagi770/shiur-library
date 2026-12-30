@@ -83,7 +83,11 @@ The example lessons in this repository were written for it. No text, name or rec
 ## Volunteers
 
 - **Through issues in the library's own repository.** They work without any other service. [code-gemach](https://github.com/sagi770/code-gemach) is a list of such tasks, for people who have spare capacity in their AI plan.
-- **At most five open tasks at a time.** Somebody has to read every summary, and five is also what code-gemach lists for one project.
+- **Every lesson has an issue and a pull request of its own.** With one issue for the whole library, the first volunteer would take all of it, and nobody could see what is left. (Decided on 30 December 2026.)
+- **More than five lessons get one issue above them.** Five is what code-gemach lists one by one. Above that the whole library is one item there, and its link leads to this issue. The tasks are sub-issues, so GitHub shows by itself what is done. It takes up to 100.
+- **What is limited is how many are in work, not how many are open.** Somebody has to read every summary, so five at once is the most, and code-gemach watches over it (`max_active`). Before that, at most five tasks were open at a time.
+- **The text of the issue above the tasks has no numbers in it,** because they would be wrong the next day. The tool changes this text only if it wrote it. What somebody edited on GitHub stays.
+- **It gets the sentence for volunteers only when code-gemach leads to it.** Before that the sentence would send an agent to a list that doesn't know the library, and the agent would stop.
 - **The text of a task is in Hebrew,** with one line in English at the end. Whoever takes it has to read the lesson, so they read Hebrew. In a rehearsal of the first task, with the title and the rules in English and the opening in Hebrew, the agent of the volunteer couldn't tell in which language to answer. It chose English, and had to translate every text for the person it worked for.
 - **One comparison by an agent that didn't write the summary is enough.** The rules of code-gemach ask for such a review too. A second one would cost the volunteer the same again ($1.20 for the lesson of 82 minutes), so the task and CONTRIBUTING.md say that once is enough.
 - **The volunteer compares three conclusions with the transcript,** and so every conclusion has its time. They may not know the subject, but they can see whether a condition is there. Somebody who knows the lesson approves the summary after that.

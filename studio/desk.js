@@ -183,7 +183,7 @@ function settings() {
     speaker: h('input', { type: 'text', value: config.speaker ?? '', maxLength: 30 }),
     permission: h('input', { type: 'text', value: config.permission ?? '', maxLength: 500, placeholder: 'למשל: הרב כהן הסכים בכתב, 28.12.2026' }),
     approver: h('input', { type: 'text', value: config.approver ?? '', maxLength: 200, placeholder: 'למשל: הרב כהן, או מי שהיה בשיעור' }),
-    transcripts: h('input', { type: 'text', value: config.transcripts ?? '', maxLength: 200, placeholder: 'למשל: כדי לקבל אותו כותבים תגובה למשימה.' }),
+    transcripts: h('input', { type: 'text', value: config.transcripts ?? '', maxLength: 500, placeholder: 'למשל: כדי לקבל תמלול כותבים תגובה למשימה.' }),
     repo: h('input', { type: 'text', value: config.repo ?? '', maxLength: 140, dir: 'ltr', placeholder: 'owner/name' }),
   }
   return h('details', { className: 'card', open: state.lessons.every((l) => l.sample) || !config.permission?.trim() },
@@ -345,6 +345,7 @@ async function lesson(id) {
 // ---- 4. summaries
 
 let texts = null // of the tasks, after they were written
+let whole = null // the text of the issue above them, in a library with many
 function summaries() {
   const waiting = at('shared'), { agents, gh } = state.tools, { repo } = state.config
   const boxes = waiting.map((l) => h('input', { type: 'checkbox', checked: true, value: l.id }))
@@ -370,11 +371,12 @@ function summaries() {
           await look()
           while (running('tasks')) { await new Promise((done) => setTimeout(done, 400)); await look() }
           texts = await Promise.all(some.map(async (id) => [id, (await call(`/task/${encodeURIComponent(id)}`)).text]))
+          whole = (await call('/library')).text
           await look(true)
         }, { className: 'main', disabled: running('tasks') })),
-        texts && [texts.map(([id, text]) => h('details', null, h('summary', null, state.lessons.find((l) => l.id === id)?.name ?? id), letter(text))),
+        texts && [whole && h('details', null, h('summary', null, 'המשימה שמעל כולן: אליה באים, ובה רואים מה כבר נעשה'), letter(whole)), texts.map(([id, text]) => h('details', null, h('summary', null, state.lessons.find((l) => l.id === id)?.name ?? id), letter(text))),
           repo && gh ? button(`לפתוח אותן ב־${repo}`, async () => {
-            if (!confirm(`לפתוח עד 5 משימות ציבוריות ב־${repo}, בשם שלכם ב־GitHub? כל אחד יוכל לקרוא אותן.`)) return
+            if (!confirm(`לפתוח את המשימות האלה ב־${repo}, בשם שלכם ב־GitHub? הן ציבוריות, וכל אחד יוכל לקרוא אותן.`)) return
             await post('tasks', { ids: texts.map(([id]) => id), open: true })
             await look(true)
           }) : hint(repo ? 'כדי לפתוח אותן מכאן צריך את התוכנה gh.' : 'כדי לפתוח אותן צריך לכתוב בפרטי הספרייה את הכתובת שלה ב־GitHub.')],

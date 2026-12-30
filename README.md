@@ -105,11 +105,13 @@ Even so, a summary can be wrong. Read it before you publish. See [what usually g
 
 ```bash
 npm run tasks                                    # writes a task for every lesson that waits. Nothing is sent
-npm run tasks -- --open                          # opens up to five of them as issues in your repository
+npm run tasks -- --open                          # opens them as issues in your repository
 npm run tasks -- --gemach "/path/to/code-gemach" # writes the files that list them in code-gemach
 ```
 
 A volunteer picks a task, their agent writes the summary, they compare it with the transcript, and you get a pull request. You, or somebody who knows the lesson, approve it. [CONTRIBUTING.md](CONTRIBUTING.md) is what they read. The rules of code-gemach say which lessons it can list.
+
+When more than five lessons wait, `--open` also makes one issue that stands above all the tasks. You send people there, and it shows what is done. In code-gemach the whole library is then one item. The agent of a volunteer takes the next lesson that is free, and at the end it offers another one. After your library is listed there, run `npm run tasks -- --open` once more, and the issue gets the sentence that volunteers paste. Up to five lessons can be in work at once. If that is too many for you, change `max_active` in the file that you send to code-gemach.
 
 ### 5. Publish
 

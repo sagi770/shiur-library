@@ -218,6 +218,7 @@ createServer(async (request, response) => {
       }
       if (what === 'hint') return send(response, 200, { text: read(hint(find(id))) })
       if (what === 'task') return send(response, 200, { text: read(`work/tasks/${find(id).id}.md`) })
+      if (what === 'library') return send(response, 200, { text: existsSync(at('work/tasks/library.md')) ? read('work/tasks/library.md') : null }) // the issue above all the tasks
     }
     if (request.method === 'POST' && what === 'upload') return await upload(request, response, url)
     if (request.method === 'POST' && Object.hasOwn(actions, what)) return send(response, 200, (await actions[what](await body(request))) ?? {})

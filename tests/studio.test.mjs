@@ -48,6 +48,13 @@ test('no request reaches a file that is not a lesson', async () => {
   assert.equal((await post('constructor', {})).status, 404)
 })
 
+test('the page can show the text for the whole library, if there is one', async () => {
+  assert.equal((await ask('/library')).data.text, null)
+  lib.put('work/tasks/library.md', 'הטקסט')
+  assert.equal((await ask('/library')).data.text, 'הטקסט')
+  assert.equal((await ask('/library', { key: null })).status, 401)
+})
+
 test('the recording is sent in the parts that a player asks for', async () => {
   const part = (range) => ask(`/sound/${ENTRY.id}?key=${KEY}`, { key: null, headers: range ? { range } : {} })
   assert.deepEqual([(await part()).text, (await part('bytes=2-4')).text, (await part('bytes=7-')).text, (await part('bytes=-2')).text], ['0123456789', '234', '789', '89'])

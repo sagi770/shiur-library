@@ -36,7 +36,8 @@ The owner gives you a link, a ZIP file or a folder. Go one step at a time. `npm 
 
 ```
 library.json          the name of the library, who teaches, who agreed, the kinds of lessons, "repo": "owner/name",
-                      and "transcripts", only when they are closed: how a volunteer gets one
+                      and "transcripts", only when they are closed: how a volunteer gets one.
+                      "issue" is the issue above all the tasks, and `npm run tasks -- --open` writes it
 content/              what is published
   catalog.json        one recording in a line: id, date, key (of the sound file), seconds, and also name, series, issue
   transcripts/ID.txt  the text without its private parts, written by `npm run share`. Git ignores it when the transcripts are closed
@@ -63,7 +64,7 @@ An `id` is the date of the lesson (`2026-12-01`, and `2026-12-01-2` for a second
 | `npm run review [-- <id>]` | Prints places that may be private. For the owner, not for you |
 | `npm run share -- <id> [--cut 12:30-14:05]` | Puts a transcript into `content/`, without the parts that were cut |
 | `npm run summarize [-- <id>]` | Writes the summaries that are missing, and lets a second agent compare each one with its transcript. `--with claude\|codex`, `--model`, `--again`, `--compare` (only the second part), `--once` (only the first) |
-| `npm run tasks [-- <id>]` | Writes tasks for volunteers. `--open` opens them as issues, `--gemach <folder>` lists them in code-gemach |
+| `npm run tasks [-- <id>]` | Writes tasks for volunteers. `--open` opens them as issues, and with more than five it puts them under one issue. `--gemach <folder>` lists them in code-gemach |
 | `npm run check [-- <id>]` | Compares summaries with their transcripts |
 | `npm run source -- "Yoma 4b"` | Prints a source from Sefaria |
 | `npm run dev`, `npm run build`, `npm start` | The site: while you work, as files in `out/`, and a look at those files |

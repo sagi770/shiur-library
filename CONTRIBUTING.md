@@ -10,7 +10,7 @@ You can write to us in Hebrew or in English. The summaries are in Hebrew.
 
 ## Writing a summary
 
-A lesson that waits for its summary is an open issue with the label `summary`. Say in a comment that you are taking it.
+A lesson that waits for its summary is an open issue with the label `summary`. Say in a comment that you are taking it. If you work by the skill of [code-gemach](https://github.com/sagi770/code-gemach), your agent writes that comment, after you saw it.
 
 1. Read [docs/GUIDE.md](docs/GUIDE.md). It says what goes into a summary, and shows the format.
 2. Read the whole transcript, `content/transcripts/<id>.txt`. Your AI tool can write the draft from it. Some libraries keep their transcripts closed. Then the task says how to get it. Put it in that folder, where Git ignores it, and don't post its text anywhere.
