@@ -1,8 +1,9 @@
 // Puts a transcript where everybody can read it, without its private parts.
 //   npm run share -- <id> --cut 12:30-14:05 --cut 1:02:00-1:03:10
 // The full transcript stays in work/, which git ignores. A turn that touches a part that is cut goes out whole.
+// In a library with "transcripts" in library.json, the approved text stays on this computer too.
 import { existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
-import { args, at, chosen, config, json, name, paths, read, stop, write } from './lib/library.mjs'
+import { args, at, chosen, closed, config, json, keepClosed, name, paths, read, stop, write } from './lib/library.mjs'
 import { flags, range, show } from './lib/private.mjs'
 import { clock, cut, HIDDEN, readTurns, seconds, writeTurns } from './lib/transcript.mjs'
 
@@ -23,6 +24,7 @@ export function share(entry, more = []) {
     renameSync(at(paths.summary(entry.id)), at(paths.earlier(`${entry.id}.before.md`)))
     rmSync(at(paths.earlier(`${entry.id}.draft.md`)), { force: true })
   }
+  keepClosed()
   write(paths.shared(entry.id), text)
   return { cuts, kept, changed, again }
 }
@@ -35,7 +37,7 @@ if (process.argv[1] === import.meta.filename) {
   for (const entry of chosen(ids)) {
     try {
       const { cuts, kept, changed, again } = share(entry, more)
-      console.log(`${entry.id} ${name(entry)}: content/transcripts/${entry.id}.txt, ${kept.filter(([, who]) => who !== HIDDEN).length} turns, ${cuts.length ? `without ${cuts.map(show).join(', ')}` : 'nothing was cut'}`)
+      console.log(`${entry.id} ${name(entry)}: content/transcripts/${entry.id}.txt, ${kept.filter(([, who]) => who !== HIDDEN).length} turns, ${cuts.length ? `without ${cuts.map(show).join(', ')}` : 'nothing was cut'}${closed() ? '. It stays on this computer' : ''}`)
       for (const f of flags(kept, entry.seconds)) console.log(`    is this private? ${clock(f.t)} (${f.why}) ${f.text.slice(0, 90)}`)
       if (again) console.log(`    Its summary was written from the older text, so it left the site: ${paths.earlier(`${entry.id}.before.md`)}. Write a new one with npm run summarize, or move it back if nothing that you cut is in it.`)
       if (changed) console.log('    It replaced an older text. If that one was pushed already, it is still in the history of the repo.')

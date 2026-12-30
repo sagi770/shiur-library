@@ -8,7 +8,7 @@ import { createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync
 import { createServer } from 'node:http'
 import { basename, extname, join } from 'node:path'
 import { pipeline } from 'node:stream/promises'
-import { at, catalog, config, halfway, json, name, paths, read, stage, write, writeCatalog } from '../scripts/lib/library.mjs'
+import { at, catalog, config, halfway, json, keepClosed, name, paths, read, stage, write, writeCatalog } from '../scripts/lib/library.mjs'
 import { flags, localModels } from '../scripts/lib/private.mjs'
 import { HIDDEN, readTurns } from '../scripts/lib/transcript.mjs'
 import { share } from '../scripts/share.mjs'
@@ -106,9 +106,10 @@ const cutsOf = (cuts) => (Array.isArray(cuts) && cuts.length < 2000 && cuts.ever
 const actions = {
   async settings(body) {
     const now = config()
-    for (const field of ['title', 'about', 'speaker', 'permission', 'approver', 'rights', 'repo']) if (body[field] !== undefined) now[field] = text(body[field])
+    for (const field of ['title', 'about', 'speaker', 'permission', 'approver', 'transcripts', 'rights', 'repo']) if (body[field] !== undefined) now[field] = text(body[field])
     if (!now.title || !now.speaker) refuse('צריך שם לספרייה, וכינוי למי שמלמד')
     write('library.json', `${JSON.stringify(now, null, 2)}\n`)
+    keepClosed()
   },
   async import({ place, minutes, series }) {
     const where = text(place)

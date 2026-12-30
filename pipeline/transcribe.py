@@ -51,6 +51,7 @@ def main():
     parser.add_argument("ids", nargs="*", metavar="ID")
     parser.add_argument("--jobs", type=int, default=1)
     parser.add_argument("--again", action="store_true")
+    parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)  # one of the jobs. Whoever started it says how it ended
     args = parser.parse_args()
     entries = [e for e in library.catalog() if not args.ids or e["id"] in args.ids]
     if unknown := set(args.ids) - {e["id"] for e in entries}:
@@ -64,16 +65,30 @@ def main():
     todo = [e for e in entries if args.again or not text(e).exists()]
     here = [e for e in todo if library.recording(e["key"])]
     if args.jobs > 1 and len(here) > 1:
-        rest = [*args.ids, *(["--again"] if args.again else [])]
-        done = [p.wait() for p in [subprocess.Popen([sys.executable, __file__, *rest]) for _ in range(args.jobs)]]
-        sys.exit(max(done))
+        rest = [*args.ids, "--worker", *(["--again"] if args.again else [])]
+        bad = any([p.wait() for p in [subprocess.Popen([sys.executable, __file__, *rest]) for _ in range(args.jobs)]])  # a list, so that it waits for all
+    else:
+        bad = work(here, text, heard, args.again)
+    if args.worker:
+        sys.exit(1 if bad else 0)
+    for e in todo:
+        if e not in here:
+            print(f"{e['id']}: the recording isn't on this computer")
+    ready = sum(text(e).exists() for e in entries)
+    print(f"Transcripts in work/transcripts/: {ready} of {len(entries)}." + (" Next: npm run studio, or npm run review" if ready else ""))
+    sys.exit(1 if bad else 0)
 
+
+def work(entries, text, heard, again):
+    """Listens to the recordings that no other process has taken, and returns how many didn't work."""
+    if not entries:
+        return 0
     from pipeline.listen import listen
 
     started, bad = time.time(), 0
-    for e in here:
+    for e in entries:
         lock = library.TEXTS / f"{e['key']}.lock"
-        if text(e).exists() and (not args.again or text(e).stat().st_mtime > started) or not take(lock):
+        if text(e).exists() and (not again or text(e).stat().st_mtime > started) or not take(lock):
             continue
         print(f"{e['id']}: {e['seconds'] / 60:.0f} minutes, listening", flush=True)
         at = time.time()
@@ -92,12 +107,7 @@ def main():
             print(f"{e['id']}: did not work: {error}", flush=True)
         finally:
             lock.unlink(missing_ok=True)
-    for e in todo:
-        if e not in here:
-            print(f"{e['id']}: the recording isn't on this computer")
-    ready = sum(text(e).exists() for e in entries)
-    print(f"Transcripts in work/transcripts/: {ready} of {len(entries)}." + (" Next: npm run studio, or npm run review" if ready else ""))
-    sys.exit(1 if bad else 0)
+    return bad
 
 
 if __name__ == "__main__":

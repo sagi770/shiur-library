@@ -10,7 +10,7 @@
 import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { check, context } from './check.mjs'
 import { compare, pick, run, write } from './lib/agent.mjs'
-import { args, at, chosen, halfway, name, paths, stage, stop } from './lib/library.mjs'
+import { args, at, chosen, closed, halfway, name, paths, stage, stop } from './lib/library.mjs'
 import { clock } from './lib/transcript.mjs'
 
 const { ids, options } = args(['again', 'compare', 'once'], ['with', 'model'])
@@ -21,6 +21,8 @@ if (ids.length && waiting.length) stop(`${waiting.map((e) => e.id).join(', ')}: 
 const written = (e) => stage(e) === 'summarized'
 const todo = entries.filter((e) => (options.compare ? written(e) : stage(e) === 'shared' || (options.again && written(e)) || (!options.once && halfway(e))))
 if (!todo.length) stop(options.compare ? 'There is no summary to compare.' : `Nothing to write. ${waiting.length ? `${waiting.length} lessons have no shared transcript yet: npm run status` : 'Every shared lesson has a summary.'}`)
+const blind = todo.filter((e) => !existsSync(at(paths.shared(e.id))))
+if (blind.length) stop(`There is nothing to read without the transcript: ${blind.map((e) => paths.shared(e.id)).join(', ')}.${closed() ? ` ${closed()}` : ''}`)
 
 const agent = pick(options.with?.[0]), model = options.model?.[0]
 const known = context()

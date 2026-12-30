@@ -61,6 +61,7 @@ button:disabled { opacity: .5; cursor: default }
 .two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 0 18px; align-items: start }
 summary { min-height: 34px; color: var(--petrol); font-weight: 600; cursor: pointer }
 pre { max-height: 330px; margin: 8px 0; padding: 12px; overflow: auto; border-radius: 6px; background: var(--tint); font: 14px/1.55 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere }
+pre.letter { font-family: inherit; font-size: 16px; unicode-bidi: plaintext }
 
 .job { margin-block: 14px; padding: 6px 16px; border-inline-start: 6px solid var(--petrol); background: var(--tint) }
 .job.failed { border-color: var(--red) }

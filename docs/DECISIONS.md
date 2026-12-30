@@ -19,6 +19,7 @@ The example lessons in this repository were written for it. No text, name or rec
 
 - **There are two texts of every lesson.** The full one is in `work/`, which Git ignores. `content/transcripts/` gets a copy without the private parts, and only after the owner approved it. So a mistake in one place doesn't publish anything.
 - **Nothing is shared before `library.json` says who agreed.** The tool can't know whether it is true. It makes sure that somebody asked.
+- **The transcripts can stay closed.** The owner of the second library wants to publish the summaries, and not every word that was said. One sentence in `library.json` says how a volunteer gets a transcript. It then lies in the same folder as in an open library, so the guide, the check and the comparison work as they are. A `.gitignore` in that folder keeps it out of Git, also in the copy of a volunteer. The price is that GitHub checks only the format of a summary. The owner has the transcript, and compares on their own computer before they merge.
 - **A person has to read the text.** People say private things in the middle of a sentence about something else. This was measured in the private library, against the parts that AI agents had marked there while they read every transcript. Nobody listened to all the recordings after them, so the real share may be lower:
 
   | Who looks | What it finds |
@@ -27,6 +28,7 @@ The example lessons in this repository were written for it. No text, name or rec
   | `gemma4:12b` on a Mac, `npm run review -- --ask` | 30 of 36 passages that held one. It also marked 6 of 24 that didn't |
 
   So both are only a help, and the studio says so next to the marks. There are also no rules for lessons in which people asked not to be recorded at all: that is for the owner to decide.
+- **A model that keeps growing is let go in between.** `gemma4:12b-mlx`, the version for Apple's chips, took 0.7 GB more for every question that it was asked, in Ollama 0.40. After 13 lessons it took 52 GB, on a computer with 64 GB. Now `npm run review` looks at its size after each question. Above 3 GB more than at the start it is let go, and Ollama loads it again for the next one.
 - **A turn that touches a private part goes out whole.** A time has seconds and not parts of words, so half a sentence could stay behind. The lines are short for the same reason: little is lost with each one.
 - **A cut that comes later takes the summary off the site too.** The summary was written from the older text, so what was cut may be in it. It moves to `work/summaries/`, and the lesson waits for a new one.
 - **AI agents don't read `work/`.** What an agent reads goes to the company that runs it. An agent works here in one of two ways, and each has its own lock:
@@ -42,6 +44,7 @@ The example lessons in this repository were written for it. No text, name or rec
 - **The date is the address of a lesson,** so it matters. It is taken from the first of these that is there: the message in the group, the name of the file, the recording itself, the day on which the file was saved. The table says which one it was. When two of them disagree, it says that too.
 - **Hebrew dates are read by a calculation in the code,** without a package. It was compared with a known calendar for 22,280 days, and there was no difference.
 - **A recording is known by its sound,** and not by its name. So the same lesson from Drive and from the group comes in once.
+- **A file without an extension is opened to see what it is.** In the Drive folder of the second library, 8 of 27 recordings had no extension, and the import left them out without a word. Now their first bytes tell, and at the end the import says how many files it left out, and of what kind.
 - **Less than 5 minutes stays out.** A group is full of voice messages.
 - **WhatsApp gives only the most recent media** when a chat is exported ([source](https://faq.whatsapp.com/1180414079177245/?cms_platform=android)). An old group needs its first recordings from another place.
 
@@ -81,7 +84,10 @@ The example lessons in this repository were written for it. No text, name or rec
 
 - **Through issues in the library's own repository.** They work without any other service. [code-gemach](https://github.com/sagi770/code-gemach) is a list of such tasks, for people who have spare capacity in their AI plan.
 - **At most five open tasks at a time.** Somebody has to read every summary, and five is also what code-gemach lists for one project.
+- **The text of a task is in Hebrew,** with one line in English at the end. Whoever takes it has to read the lesson, so they read Hebrew. In a rehearsal of the first task, with the title and the rules in English and the opening in Hebrew, the agent of the volunteer couldn't tell in which language to answer. It chose English, and had to translate every text for the person it worked for.
+- **One comparison by an agent that didn't write the summary is enough.** The rules of code-gemach ask for such a review too. A second one would cost the volunteer the same again ($1.20 for the lesson of 82 minutes), so the task and CONTRIBUTING.md say that once is enough.
 - **The volunteer compares three conclusions with the transcript,** and so every conclusion has its time. They may not know the subject, but they can see whether a condition is there. Somebody who knows the lesson approves the summary after that.
+- **The template of a pull request starts with `Fixes #`.** Without it, the task stays open after its summary was merged. The first rehearsal had to add that line by itself.
 - **Nothing to install.** The check and the sources need only Node, so a volunteer doesn't run a stranger's packages.
 - **`npm run tasks` sends nothing.** The owner reads the texts first. `--open` sends them, in the owner's name.
 

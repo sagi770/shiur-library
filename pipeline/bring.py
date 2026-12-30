@@ -31,7 +31,10 @@ from pipeline import dates, drive, library, whatsapp
 
 SOUND = {".m4a", ".mp3", ".ogg", ".opus", ".oga", ".aac", ".wav", ".flac", ".wma", ".amr", ".3gp", ".aiff", ".aif", ".caf", ".mp4", ".mov", ".m4v", ".mkv", ".webm", ".mpga", ".mpeg"}
 JUNK = re.compile(r"(^|/)(__MACOSX/|\._|\.)")
-ZIPS = []  # ZIP files that were opened from Drive in this run
+STARTS = {b"OggS": ".ogg", b"ID3": ".mp3", b"fLaC": ".flac", b"#!AMR": ".amr", b"caff": ".caf", b"\x1aE\xdf\xa3": ".webm"}
+# of this run: the files on Drive that were downloaded and aren't one recording ("zip" or "other"), those that were downloaded before, and the
+# kinds of all the files that aren't recordings
+OPENED, KNOWN, OTHER = {}, [], []
 
 
 @dataclass
@@ -64,6 +67,43 @@ def tool(name):
 # ---- the places
 
 
+def extension(name):
+    """The extension of a file. "שיעור 12.5" doesn't have one."""
+    suffix = Path(name).suffix.lower()
+    return suffix if re.fullmatch(r"\.[a-z0-9]*[a-z][a-z0-9]*", suffix) else ""
+
+
+def by_content(head):
+    """The extension that a recording should have, by its first bytes."""
+    for start, suffix in STARTS.items():
+        if head.startswith(start):
+            return suffix
+    if head[4:8] == b"ftyp":
+        return ".m4a"
+    if head[:4] == b"RIFF" and head[8:12] == b"WAVE":
+        return ".wav"
+    if len(head) > 1 and head[0] == 0xFF and head[1] & 0xE0 == 0xE0:
+        return ".mp3" if head[1] & 0x06 else ".aac"
+    return ""
+
+
+def recording_name(name, start):
+    """The name of a recording, or None for another file. Recordings that were uploaded from a phone often have no extension, and `start()`
+    gives the first bytes of the file, which tell what it is."""
+    suffix = extension(name)
+    if not suffix:
+        suffix = by_content(start())
+        name += suffix
+    if suffix in SOUND:
+        return name
+    OTHER.append(suffix or "no extension")
+
+
+def start_of(path):
+    with open(path, "rb") as f:
+        return f.read(16)
+
+
 def real_name(info):
     """Old ZIP programs write Hebrew names without saying in which code."""
     if info.flag_bits & 0x800:
@@ -90,16 +130,21 @@ def in_zip(path):
     archive = zipfile.ZipFile(path)
     files = {real_name(i): i for i in archive.infolist() if not i.is_dir()}
     names = [n for n in files if not JUNK.search(n)]
-    sounds = [n for n in names if Path(n).suffix.lower() in SOUND]
     chat = whatsapp.is_chat(names)
+
+    def start(name):
+        with archive.open(files[name]) as f:
+            return f.read(16)
+
+    sounds = {n: known for n in names if n != chat and (known := recording_name(n.split("/")[-1], lambda n=n: start(n)))}
     messages, where = [], {}
     if chat:
         with archive.open(fits(files[chat])) as text:
             messages = whatsapp.read_chat(text.read().decode("utf-8", "replace"))
-        where = whatsapp.find_recordings(messages, sounds)
+        where = whatsapp.find_recordings(messages, list(sounds))
     tops = {n.split("/")[0] for n in names if "/" in n}
     skip = 1 if len(tops) == 1 and all("/" in n for n in names) else 0  # the folder that was zipped is no series
-    for name in sounds:
+    for name, known in sounds.items():
         info, at = files[name], where.get(name)
 
         def save(target, info=info):
@@ -111,7 +156,7 @@ def in_zip(path):
             changed = date(*info.date_time[:3])
         except ValueError:
             changed = None
-        yield Found(parts[-1], () if chat else tuple(parts[skip:-1]), save, changed,
+        yield Found(known, () if chat else tuple(parts[skip:-1]), save, changed,
                     sent=messages[at]["time"] if at is not None else None,
                     hint=whatsapp.hint(messages, at, set(where.values())) if at is not None else "")
 
@@ -123,7 +168,7 @@ def in_folder(root):
             continue
         if path.suffix.lower() == ".zip":
             yield from in_zip(path)
-        elif path.suffix.lower() in SOUND:
+        elif name := recording_name(path.name, lambda path=path: start_of(path)):
 
             def save(target, path=path):
                 try:
@@ -131,32 +176,48 @@ def in_folder(root):
                 except OSError:
                     shutil.copyfile(path, target)
 
-            yield Found(path.name, parts[:-1], save, date.fromtimestamp(path.stat().st_mtime))
+            yield Found(name, parts[:-1], save, date.fromtimestamp(path.stat().st_mtime))
 
 
 def in_drive(link, seen):
     folder = drive.folder_id(link)
-    files = list(drive.list_folder(*folder)) if folder else [{"id": drive.file_id(link)[0], "name": "", "key": drive.file_id(link)[1], "path": ()}]
+    files = list(drive.list_folder(*folder)) if folder else [{"id": drive.file_id(link)[0], "name": "", "key": drive.file_id(link)[1], "path": (), "doc": False}]
     if folder:
         print(f"{len(files)} files in the Drive folder. If you see more of them in Drive, download it as ZIP files and import those.", flush=True)
     for i, file in enumerate(files, 1):
-        suffix = Path(file["name"]).suffix.lower()
+        suffix = extension(file["name"])
         source = f"drive:{file['id']}"
-        if seen(source) or suffix and suffix != ".zip" and suffix not in SOUND:
+        if seen(source):
+            KNOWN.append(source)
+            continue
+        if file["doc"] or suffix and suffix != ".zip" and suffix not in SOUND:
+            OTHER.append("Google document" if file["doc"] else suffix)
             continue
         if not suffix or suffix == ".zip":  # what it is shows only when it is here
             target = library.INCOMING / file["id"]
             target.parent.mkdir(parents=True, exist_ok=True)
             if not target.exists():
-                print(f"downloading {file['name'] or 'the file'}", flush=True)
-                name = drive.download(file["id"], target, file["key"])
+                print(f"downloading {f'{i} of {len(files)}: ' if folder else ''}{file['name'] or 'the file'}", flush=True)
+                try:
+                    name = drive.download(file["id"], target, file["key"])
+                except drive.DriveError as error:
+                    if not folder:
+                        raise
+
+                    def fail(_, error=error):
+                        raise error
+
+                    yield Found(file["name"], file["path"], fail, source=source)  # the other files of the folder still come in
+                    continue
                 target.with_suffix(".name").write_text(name or file["name"], encoding="utf-8")
             name = target.with_suffix(".name").read_text(encoding="utf-8")
             if zipfile.is_zipfile(target):
-                ZIPS.append(source)
+                OPENED[source] = "zip"
                 yield from in_zip(target)
-            elif Path(name).suffix.lower() in SOUND:
+            elif name := recording_name(name, lambda target=target: start_of(target)):
                 yield Found(name, file["path"], lambda to, target=target: shutil.copyfile(target, to), source=source)
+            else:
+                OPENED[source] = "other"
             continue
 
         def save(target, file=file, i=i):
@@ -176,8 +237,8 @@ def look(place, seen):
         return in_folder(path)
     if path.is_file() and zipfile.is_zipfile(path):
         return in_zip(path)
-    if path.is_file() and path.suffix.lower() in SOUND:
-        return [f for f in in_folder(path.parent) if f.name == path.name]
+    if path.is_file() and (name := recording_name(path.name, lambda: start_of(path))):
+        return [Found(name, (), lambda target: shutil.copyfile(path, target), date.fromtimestamp(path.stat().st_mtime))]
     raise ValueError("no such folder or ZIP file" if not path.exists() else "this file is neither a ZIP nor a recording")
 
 
@@ -310,6 +371,8 @@ def main():
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args()
     tool("ffprobe")
+    for each in (OPENED, KNOWN, OTHER):
+        each.clear()
 
     memory = library.read(library.SOURCES, {"places": [], "files": {}})
     places = [p if re.match(r"https?://", p) else str(Path(p).expanduser().resolve()) for p in args.places] or memory["places"]
@@ -328,7 +391,7 @@ def main():
     def seen(source):
         """Was this file of a Drive folder downloaded before, and is there nothing more to do with it?"""
         key, minutes = memory["files"].get(source, (None, 0))
-        return key in keys or key == "zip" and minutes <= args.min_minutes or key is not None and minutes < args.min_minutes
+        return key in keys or key == "other" or key == "zip" and minutes <= args.min_minutes or key is not None and minutes < args.min_minutes
 
     found = []
     for place in places:
@@ -354,6 +417,7 @@ def main():
             left["here already"] += 1
         elif key in new:
             left["the same recording under another name"] += 1
+            new[key].changed = min(filter(None, (new[key].changed, f.changed)), default=None)  # the first upload is closer to the lesson
         elif not f.row["seconds"]:
             left["no sound in the file"] += 1
         elif minutes < args.min_minutes:
@@ -375,6 +439,8 @@ def main():
         for f in rows:
             if f.row["other"]:
                 print(f"\n  {f.row['id']}: its name says {dates.from_name(f.stem)}, and the recording itself says {f.row['other']}")
+    if OTHER:
+        left[f"not a recording ({', '.join(sorted(set(OTHER)))})"] = len(OTHER)
     for reason, count in left.items():
         print(f"\nLeft out, {reason}: {count}")
     for f, error in problems:
@@ -394,8 +460,7 @@ def main():
         library.write_catalog(entries)
         memory["places"] = list(dict.fromkeys([*memory["places"], *places]))
         memory["files"].update({f.source: [f.row["key"], round(f.row["seconds"] / 60, 2)] for f in ready if f.source})
-        if not problems:
-            memory["files"].update({source: ["zip", args.min_minutes] for source in ZIPS})
+        memory["files"].update({source: [kind, args.min_minutes] for source, kind in OPENED.items() if kind == "other" or not problems})
         library.write(library.SOURCES, json.dumps(memory, ensure_ascii=False, indent=1))
     for path in library.INCOMING.glob("*"):
         if not path.name.endswith(".part") or not problems:
@@ -405,8 +470,8 @@ def main():
         if any(f.row["how"] == "file" for f in rows):
             print("\nA date from the file is the day on which the file was saved. Look at those before you go on.")
         print("\nIs a date or a name wrong? Correct it now in content/catalog.json, before anything is shared.\nNext: npm run transcribe")
-    elif not rows:
-        print("\nNothing new.")
+    elif not rows and places:
+        print("\nNothing new." if found or KNOWN else "\nThere is no recording there.")
     sys.exit(1 if problems else 0)
 
 

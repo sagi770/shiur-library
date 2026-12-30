@@ -24,7 +24,7 @@ One repository is one library. This one is the template, with three example less
 The owner gives you a link, a ZIP file or a folder. Go one step at a time. `npm run status` says how far every lesson has come and what is next. Every command skips what is ready, so it can be run again.
 
 1. **Look for what is missing:** `node --version` (22.12 or newer), `uv --version`, `ffmpeg -version`. Ask before you install anything. Then run `npm install`.
-2. **Ask what you can't know,** in one message: the name of the library, one sentence about it, what to call the person who teaches (הרב, הרבנית, המרצה), and who agreed to publish the lessons, and when. Write the answers in `library.json`. If nobody agreed yet, go on as far as the transcription. It publishes nothing.
+2. **Ask what you can't know,** in one message: the name of the library, one sentence about it, what to call the person who teaches (הרב, הרבנית, המרצה), who agreed to publish the lessons, and when, and whether the transcripts may be public too. Write the answers in `library.json`. If only the summaries may be public, write under `transcripts` how a volunteer gets a transcript. If nobody agreed yet, go on as far as the transcription. It publishes nothing.
 3. **Bring the recordings:** first `npm run import -- "<place>" --dry-run`, which changes nothing. Show the owner how many recordings there are, and the dates that need a look. Then run it without `--dry-run`. The names of the recordings are published, so point out a name of a private person.
 4. **Transcribe:** `npm run transcribe`, in the background. The first time it downloads 1.8 GB, so ask before that. An hour of recording takes three to four minutes on a Mac mini with an M5 Pro. With 32 GB of memory or more, `--jobs 2` does two at a time.
 5. **Review:** this part is the owner's. Run `npm run studio` in the background, give them the address that it prints, and tell them that they read every transcript and take out what is private. With Ollama on the computer, the studio can also ask a local model to mark places.
@@ -35,10 +35,11 @@ The owner gives you a link, a ZIP file or a folder. Go one step at a time. `npm 
 ## The files
 
 ```
-library.json          the name of the library, who teaches, who agreed, the kinds of lessons, "repo": "owner/name"
+library.json          the name of the library, who teaches, who agreed, the kinds of lessons, "repo": "owner/name",
+                      and "transcripts", only when they are closed: how a volunteer gets one
 content/              what is published
   catalog.json        one recording in a line: id, date, key (of the sound file), seconds, and also name, series, issue
-  transcripts/ID.txt  the text without its private parts, written by `npm run share`
+  transcripts/ID.txt  the text without its private parts, written by `npm run share`. Git ignores it when the transcripts are closed
   lessons/ID.md       the summary, by docs/GUIDE.md
   terms.json          words that the transcription hears wrong, and the right ones
   names.json          commentators and books that the index knows
@@ -66,12 +67,12 @@ An `id` is the date of the lesson (`2026-12-01`, and `2026-12-01-2` for a second
 | `npm run check [-- <id>]` | Compares summaries with their transcripts |
 | `npm run source -- "Yoma 4b"` | Prints a source from Sefaria |
 | `npm run dev`, `npm run build`, `npm start` | The site: while you work, as files in `out/`, and a look at those files |
-| `npm run verify` | Everything that has to pass before a commit: content, lint, types, tests, summaries |
+| `npm run verify` | Everything that has to pass before a change of the code is committed: content, lint, types, tests, summaries |
 | `npm run test:pipeline` | The tests of the Python part. Needs `uv` and `ffmpeg` |
 
 ## Changing the code
 
-- Run `npm run verify` before every commit, and `npm run test:pipeline` when you touched `pipeline/`.
+- Run `npm run verify` before every commit that changes the code, and `npm run test:pipeline` when you touched `pipeline/`. For a summary alone, `npm run check -- <id>` is enough, and it needs no `npm install`.
 - **`scripts/` and `studio/` use no packages,** so that a volunteer can run the check right after a clone. `scripts/lib/transcript.mjs` is loaded by the studio's page too, so nothing of Node may come into it.
 - **Two languages write the same files.** `pipeline/library.py` and `scripts/lib/library.mjs` both write `content/catalog.json`, in the same form.
 - The tests make a small library of their own in a temporary folder (`SHIUR_LIBRARY`), and touch nothing here.

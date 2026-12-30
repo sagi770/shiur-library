@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { bare, clock, corrector, cut, CUT, denials, HIDDEN, heard, readTurns, seconds, UNKNOWN, writeTurns } from '../scripts/lib/transcript.mjs'
+import { bare, clock, corrector, cut, CUT, denials, heard, HIDDEN, lookAt, readTurns, seconds, UNKNOWN, writeTurns } from '../scripts/lib/transcript.mjs'
 import { FULL } from './help.mjs'
 
 test('times are read and written in the same way', () => {
@@ -84,4 +84,11 @@ test('a "no" that a quote lost or added is found, at the place of the quote', ()
   assert.deepEqual(at('אם לא הגיע הזמן לא קוראים, ולא מברכים, אלא לא מחכים'), { wrong: ['מחכים'], start: false })
   assert.deepEqual(at('הגיע הזמן לא קוראים, ולא מברכים'), { wrong: [], start: true })
   assert.deepEqual(at('הנץ החמה', 0), fine) // לאחר only begins like לא
+})
+
+test('of two lines that start in the same second, both are shown as a place to look at', () => {
+  const turns = [[10, 0, 'א'], [20, 1, 'ב'], [20, 2, 'ג'], [30, 0, 'ד']]
+  assert.deepEqual([...lookAt(turns, [[20, 30, 'gemma']])], [[1, 'gemma'], [2, 'gemma']])
+  assert.deepEqual([...lookAt(turns, [[20, 20, 'health'], [20, 30, 'gemma'], [20, 30, 'gemma'], [99, 100, 'money']])], [[1, 'health, gemma'], [2, 'health, gemma']])
+  assert.equal(lookAt(turns, []).size, 0)
 })

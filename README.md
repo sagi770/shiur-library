@@ -61,7 +61,7 @@ npm run import -- "/path/to/WhatsApp Chat.zip"
 
 It takes a link to a Google Drive folder, a ZIP file or a folder on your computer.
 
-- **Google Drive:** the folder has to be open to everybody who has the link. If you don't want that, download it from Drive as a ZIP file, and import that. A big folder comes as several ZIP files, and you can give them all in one command.
+- **Google Drive:** the folder has to be open to everybody who has the link. If you don't want that, or if somebody shared the folder only with you, download it from Drive as a ZIP file, and import that. A big folder comes as several ZIP files, and you can give them all in one command.
 - **WhatsApp:** on your phone, find Export chat in the menu of the group, and include the media. WhatsApp adds [only the most recent media](https://faq.whatsapp.com/1180414079177245/?cms_platform=android). If the first lessons are missing, put them in a folder and import that too.
 - The dates come from the chat, from the names of the files (Hebrew dates too) and from the recordings. Each one says where it is from, and you can correct it in the studio.
 - Recordings shorter than 5 minutes are left out, because groups are full of voice messages. `--min-minutes 2` changes that.
@@ -86,6 +86,8 @@ The people in this picture are made up.
 People talk in lessons about their health, their money and their family. **The marks in the studio are only a help, and somebody has to read the whole text.** In the library that this tool comes from, a search for words found only 18% of the private parts. A language model on the same computer found 30 of the 36 passages it was tried on.
 
 Nothing can be shared until `library.json` says who agreed to publish the lessons, and when.
+
+**The transcripts can stay closed,** so that only the summaries are public. Write one sentence, in the studio or in `library.json` under `transcripts`: how somebody who summarizes gets a transcript from you. From then on Git ignores `content/transcripts/`, and the tasks for volunteers have that sentence instead of the text. GitHub can't compare a summary with a text that it doesn't have. So before you merge one, do it on your computer: `gh pr checkout <number>`, and then `npm run check -- <id>`.
 
 ### 4. Summarize
 
@@ -125,7 +127,7 @@ The line at the bottom of the site that says who built the tool is `credit` in `
 | What | Where it is |
 |---|---|
 | The recordings, the WhatsApp chat and the full transcripts | Only in `work/`, which Git ignores |
-| A transcript that you shared, without the parts that you took out | In your repository and on the site |
+| A transcript that you shared, without the parts that you took out | In your repository and on the site. If the transcripts are closed, only with whoever got it from you |
 | The names and the dates of the recordings | In your repository and on the site, so don't leave the name of a private person in them |
 | What you write in `library.json`: who agreed, and who approves the summaries | In your repository, and who agreed also on the site |
 | What your agent reads while it writes a summary | At the company of that agent. It works in a folder of its own, which holds the shared transcript and not the full one |

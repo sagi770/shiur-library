@@ -1,5 +1,5 @@
 // The page of the studio. It draws what the server knows, and asks again every second or two while something is running.
-import { clock, touched } from '/transcript.js'
+import { clock, lookAt, touched } from '/transcript.js'
 
 const keyInAddress = () => /^#[0-9a-f]{16,}$/.test(location.hash)
 if (keyInAddress()) {
@@ -32,6 +32,7 @@ const p = (...children) => h('p', null, ...children)
 const hint = (...children) => h('p', { className: 'hint' }, ...children)
 const latin = (text) => h('bdi', { dir: 'ltr' }, text)
 const code = (text) => h('pre', { dir: 'ltr' }, text)
+const letter = (text) => h('pre', { className: 'letter', dir: 'auto' }, text) // each line in the direction of its first letter
 const field = (label, input, more) => h('label', { className: 'field' }, h('span', null, label), input, more && h('small', null, more))
 
 const notice = document.getElementById('notice')
@@ -182,6 +183,7 @@ function settings() {
     speaker: h('input', { type: 'text', value: config.speaker ?? '', maxLength: 30 }),
     permission: h('input', { type: 'text', value: config.permission ?? '', maxLength: 500, placeholder: 'למשל: הרב כהן הסכים בכתב, 28.12.2026' }),
     approver: h('input', { type: 'text', value: config.approver ?? '', maxLength: 200, placeholder: 'למשל: הרב כהן, או מי שהיה בשיעור' }),
+    transcripts: h('input', { type: 'text', value: config.transcripts ?? '', maxLength: 200, placeholder: 'למשל: כדי לקבל אותו כותבים תגובה למשימה.' }),
     repo: h('input', { type: 'text', value: config.repo ?? '', maxLength: 140, dir: 'ltr', placeholder: 'owner/name' }),
   }
   return h('details', { className: 'card', open: state.lessons.every((l) => l.sample) || !config.permission?.trim() },
@@ -190,6 +192,7 @@ function settings() {
     field('איך לקרוא בתמלול למי שמלמד', inputs.speaker, 'הרב, הרבנית, המרצה.'),
     field('מי הסכים לפרסם את השיעורים, ומתי', inputs.permission, 'בלי זה שום תמלול לא משותף. המשפט הזה מופיע באתר.'),
     field('מי קורא כל סיכום לפני שהוא מתפרסם', inputs.approver, 'צריך את זה כדי לבקש עזרה מהגמ״ח.'),
+    field('התמלולים לא ציבוריים? כאן כותבים איך מקבלים תמלול', inputs.transcripts, 'שדה ריק: כל תמלול שאושר מופיע במאגר ובאתר. כשכתוב כאן משפט, התמלולים נשארים במחשב, ורק המשפט מופיע במשימות.'),
     field('הכתובת של הספרייה ב־GitHub, אם יש', inputs.repo),
     button('לשמור', async () => {
       await post('settings', Object.fromEntries(Object.entries(inputs).map(([name, input]) => [name, input.value])))
@@ -264,7 +267,7 @@ async function lesson(id) {
   const { turns, seconds } = data
   const until = (i) => Math.max(turns[i + 1]?.[0] ?? seconds, turns[i][0] + 0.5)
   let goes = touched(turns, data.cuts, seconds)
-  const places = new Map(data.suggested.map(([t, , reason]) => [turns.findIndex((turn) => turn[0] === t), reason]).filter(([i]) => i >= 0))
+  const places = lookAt(turns, data.suggested)
   const ranges = () => {
     const out = []
     goes.forEach((gone, i) => { if (gone) { if (i && goes[i - 1]) out.at(-1)[1] = until(i); else out.push([turns[i][0], until(i)]) } })
@@ -369,7 +372,7 @@ function summaries() {
           texts = await Promise.all(some.map(async (id) => [id, (await call(`/task/${encodeURIComponent(id)}`)).text]))
           await look(true)
         }, { className: 'main', disabled: running('tasks') })),
-        texts && [texts.map(([id, text]) => h('details', null, h('summary', null, state.lessons.find((l) => l.id === id)?.name ?? id), code(text))),
+        texts && [texts.map(([id, text]) => h('details', null, h('summary', null, state.lessons.find((l) => l.id === id)?.name ?? id), letter(text))),
           repo && gh ? button(`לפתוח אותן ב־${repo}`, async () => {
             if (!confirm(`לפתוח עד 5 משימות ציבוריות ב־${repo}, בשם שלכם ב־GitHub? כל אחד יוכל לקרוא אותן.`)) return
             await post('tasks', { ids: texts.map(([id]) => id), open: true })

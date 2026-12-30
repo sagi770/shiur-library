@@ -2,7 +2,7 @@ import Link from 'next/link'
 import { Rows } from '@/components/lesson-list'
 import { Shelf } from '@/components/shelf'
 import { base } from '@/lib/base'
-import { getHeads, getIndex, getLibrary } from '@/lib/content'
+import { getHeads, getIndex, getLibrary, isClosed } from '@/lib/content'
 import { lessonsCount } from '@/lib/format'
 import { kindNames, toRow } from '@/lib/rows'
 
@@ -33,7 +33,7 @@ export default function Home() {
                 {waiting > 0 && ` ${waiting === 1 ? 'ספר אחד בלי כריכה מחכה' : `${waiting} ספרים בלי כריכה מחכים`} לסיכום.`}
               </p>
             </>
-          ) : <p className="cover-note">המדף עוד ריק. שיעורים יופיעו כאן אחרי שהתמלול שלהם יאושר לפרסום.</p>}
+          ) : <p className="cover-note">המדף עוד ריק. שיעורים יופיעו כאן אחרי ש{isClosed() ? 'הסיכום' : 'התמלול'} שלהם יאושר לפרסום.</p>}
         </div>
       </section>
 

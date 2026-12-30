@@ -39,19 +39,20 @@ def fetch(url, headers=None):
 
 
 def read_list(page):
-    """The entries on the page of one folder: {id, name, folder, key}."""
+    """The entries on the page of one folder: {id, name, folder, doc, key}. A doc is a Google document, sheet or form: there is no file to download."""
     out = []
     for found, rest in ENTRY.findall(page):
         name = re.search(r'<div class="flip-entry-title">(.*?)</div>', rest, re.S)
         link = re.search(r'href="([^"]+)"', rest)
         address = html.unescape(link[1]) if link else ""
         key = re.search(r"[?&]resourcekey=([\w-]+)", address)
-        out.append({"id": found, "name": html.unescape(name[1]).strip() if name else found, "folder": "/folders/" in address, "key": key[1] if key else ""})
+        out.append({"id": found, "name": html.unescape(name[1]).strip() if name else found, "folder": "/folders/" in address,
+                    "doc": address.startswith("https://docs.google.com/"), "key": key[1] if key else ""})
     return out
 
 
 def list_folder(folder, key="", path=(), seen=None):
-    """All files in a folder and in the folders inside it: {id, name, key, path}."""
+    """All files in a folder and in the folders inside it: {id, name, doc, key, path}."""
     seen = set() if seen is None else seen
     if folder in seen:
         return
@@ -62,7 +63,8 @@ def list_folder(folder, key="", path=(), seen=None):
             page = answer.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as error:
         if error.code in (401, 403, 404):
-            raise DriveError("Google doesn't show this folder. In Drive, open Share, and under General access choose \"Anyone with the link\"") from None
+            raise DriveError("Google shows this folder only to people who sign in. Is it yours? In Drive, open Share, and under General access choose \"Anyone with the link\". "
+                             "Is it shared only with you? Download it from Drive in your browser, and import the ZIP files") from None
         raise DriveError(f"Google answered with an error ({error.code}). Try again in a few minutes") from None
     except OSError as error:
         raise DriveError(f"no connection to Google Drive ({error})") from None
@@ -72,7 +74,7 @@ def list_folder(folder, key="", path=(), seen=None):
         if entry["folder"]:
             yield from list_folder(entry["id"], entry["key"], (*path, entry["name"]), seen)
         else:
-            yield {"id": entry["id"], "name": entry["name"], "key": entry["key"], "path": path}
+            yield {"id": entry["id"], "name": entry["name"], "doc": entry["doc"], "key": entry["key"], "path": path}
 
 
 def given_name(header):

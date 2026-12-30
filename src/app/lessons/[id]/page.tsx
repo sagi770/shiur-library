@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Body, Question, Rich, Time } from '@/components/bits'
 import { Transcript } from '@/components/transcript'
-import { getHead, getHeads, getLesson, getLibrary, kindName } from '@/lib/content'
+import { getHead, getHeads, getLesson, getLibrary, isClosed, kindName } from '@/lib/content'
 import { civilDate, hebrewDate, minutes, weekday, when } from '@/lib/format'
 
 type Props = { params: Promise<{ id: string }> }
@@ -95,8 +95,9 @@ export default async function LessonPage({ params }: Props) {
 
       <section className="wrap section" id="transcript">
         <h2>התמלול</h2>
-        <p className="hint">תמלול אוטומטי, עם שגיאות שמיעה, בעיקר בארמית ובשמות. גם החלוקה לדוברים אוטומטית.</p>
-        {head.shared ? <Transcript id={id} speaker={speaker} /> : <p>התמלול של השיעור הזה לא פורסם.</p>}
+        {head.shared
+          ? <><p className="hint">תמלול אוטומטי, עם שגיאות שמיעה, בעיקר בארמית ובשמות. גם החלוקה לדוברים אוטומטית.</p><Transcript id={id} speaker={speaker} /></>
+          : <p>{isClosed() ? 'התמלולים של הספרייה הזאת לא מתפרסמים. הזמנים שבסיכום הם המקומות בהקלטה.' : 'התמלול של השיעור הזה לא פורסם.'}</p>}
         {repo && lesson && <p className="hint fix"><a href={`https://github.com/${repo}/edit/main/content/lessons/${id}.md`}>מצאתם טעות? הצעת תיקון לסיכום</a></p>}
       </section>
 

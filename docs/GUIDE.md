@@ -10,6 +10,7 @@ how it unfolded, who asked what, and who among the sources says what.
 
 1. Read `content/transcripts/<id>.txt` to its last line. It is long: read it in parts. A line is `[time] speaker: text`. The name of the
    main speaker is in `library.json`. The numbers are other people, and the split between voices makes mistakes when several talk at once.
+   If the file isn't there, this library keeps its transcripts closed, and the task says how to get it.
 2. Read a summary that is already in `content/lessons/`, for the depth and the tone. If the lesson continues an earlier one, read that one's
    summary too.
 3. Open the source that was learned, and quote it as it is written there and not as the transcript heard it. `npm run source -- "Yoma 4b"`

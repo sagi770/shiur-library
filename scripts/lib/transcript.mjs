@@ -35,6 +35,13 @@ export const touched = (turns, ranges, end = Infinity) => turns.map(([t], i) => 
   return ranges.some(([from, to]) => t < to && until > from)
 })
 
+/** Which turns to look at. Two can start in the same second, and nobody knows then which of them was meant, so it is both.
+ * @param {[number, number, string][]} places [from, to, why] @returns {Map<number, string>} the number of the turn, and why */
+export const lookAt = (turns, places) => new Map(turns.flatMap(([t], i) => {
+  const why = [...new Set(places.filter(([from]) => from === t).map((place) => place[2]))].join(', ')
+  return why ? [[i, why]] : []
+}))
+
 /** Takes private parts out */
 export function cut(turns, ranges, end = Infinity) {
   const out = [], goes = touched(turns, ranges, end)

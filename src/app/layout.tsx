@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { Assistant, Frank_Ruhl_Libre } from 'next/font/google'
 import Link from 'next/link'
-import { getIndex, getLibrary } from '@/lib/content'
+import { getIndex, getLibrary, isClosed } from '@/lib/content'
 import './globals.css'
 
 const serif = Frank_Ruhl_Libre({ subsets: ['hebrew', 'latin'], variable: '--font-serif' })
@@ -29,7 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <main id="main">{children}</main>
         <footer className="foot">
           <div className="wrap">
-            <p>הסיכומים נכתבו בבינה מלאכותית, מתוך תמלול אוטומטי של ההקלטות, ויכולות להיות בהם טעויות. כל זמן שמופיע בטקסט מוביל למקום שלו בתמלול. הסיכום מביא את מה שנאמר בשיעור, ואינו פסק הלכה.</p>
+            <p>הסיכומים נכתבו בבינה מלאכותית, מתוך תמלול אוטומטי של ההקלטות, ויכולות להיות בהם טעויות. {isClosed() ? 'כל זמן שמופיע בטקסט הוא המקום בהקלטה.' : 'כל זמן שמופיע בטקסט מוביל למקום שלו בתמלול.'} הסיכום מביא את מה שנאמר בשיעור, ואינו פסק הלכה.</p>
             <p>
               האתר נבנה בכלי הפתוח <a href="https://github.com/sagi770/shiur-library"><bdi>shiur-library</bdi></a>.
               {repo && <> התוכן והקוד של הספרייה הזאת נמצאים <a href={`https://github.com/${repo}`}>ב־<bdi>GitHub</bdi></a>.</>}

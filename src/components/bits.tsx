@@ -1,11 +1,13 @@
 import Link from 'next/link'
 import { Fragment } from 'react'
-import { getHead, getHeads } from '@/lib/content'
+import { getHead, getHeads, isClosed } from '@/lib/content'
 import { clock, when } from '@/lib/format'
 import type { Block, Lesson } from '@/lib/types'
 
-/** A time in the recording; it opens the transcript of the same page there */
-export const Time = ({ t }: { t: number }) => <a className="time" href={`#t=${t}`} title="למקום הזה בתמלול">{clock(t)}</a>
+/** A time in the recording; it opens the transcript of the same page there. When the transcripts are closed, links from the search and the index lead to the time itself */
+export const Time = ({ t }: { t: number }) => (isClosed()
+  ? <span className="time" id={`t=${t}`} title="הזמן בהקלטה">{clock(t)}</span>
+  : <a className="time" href={`#t=${t}`} title="למקום הזה בתמלול">{clock(t)}</a>)
 
 /** A time in a recording that has its own page */
 function Ref({ id, t }: { id: string; t?: number }) {

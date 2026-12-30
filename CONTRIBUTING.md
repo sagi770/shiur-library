@@ -13,7 +13,7 @@ You can write to us in Hebrew or in English. The summaries are in Hebrew.
 A lesson that waits for its summary is an open issue with the label `summary`. Say in a comment that you are taking it.
 
 1. Read [docs/GUIDE.md](docs/GUIDE.md). It says what goes into a summary, and shows the format.
-2. Read the whole transcript, `content/transcripts/<id>.txt`. Your AI tool can write the draft from it.
+2. Read the whole transcript, `content/transcripts/<id>.txt`. Your AI tool can write the draft from it. Some libraries keep their transcripts closed. Then the task says how to get it. Put it in that folder, where Git ignores it, and don't post its text anywhere.
 3. Write one file, `content/lessons/<id>.md`. Nothing else changes.
 4. Run the check. It needs only [Node](https://nodejs.org) 22 or newer, and no `npm install`:
 
@@ -21,9 +21,9 @@ A lesson that waits for its summary is an open issue with the label `summary`. S
    npm run check -- <id>
    ```
 
-5. Let an agent that didn't write the summary compare it with the transcript. `npm run summarize -- <id> --compare` does that with Claude Code or Codex, and corrects what it finds. With another tool, open a new session and ask for the same. The usual mistake is a conclusion that lost its condition, and whoever wrote it doesn't see that.
-6. Pick three of the conclusions, and read in the transcript what was said at their times. Is every condition there? This part is yours, and not your agent's.
-7. Open a pull request. Say which three you compared, and what you weren't sure of.
+5. Let an agent that didn't write the summary compare it with the transcript. Once is enough. If you work by the skill of [code-gemach](https://github.com/sagi770/code-gemach), its review by a fresh agent is this step. If not, `npm run summarize -- <id> --compare` does it with Claude Code or Codex, and corrects what it finds. With another tool, open a new session and ask for the same. The usual mistake is a conclusion that lost its condition, and whoever wrote it doesn't see that.
+6. Pick three of the conclusions, and read in the transcript what was said at their times, and the question before it. Is every condition there? Often it is in the question. This part is yours, and not your agent's.
+7. Open a pull request. Say which three you compared, and what you weren't sure of. Write `Fixes #` and the number of the issue, so that the task closes by itself.
 
 Then somebody who knows the lesson reads it, and only after that it appears on the site.
 

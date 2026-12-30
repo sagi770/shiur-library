@@ -3,39 +3,31 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { CONSENT, expected, issue, project as projectFile, task } from '../scripts/tasks.mjs'
-import { CONFIG, ENTRY, FULL, library, project, SUMMARY } from './help.mjs'
+import { CONFIG, ENTRY, FULL, library, project, SUMMARY, yaml } from './help.mjs'
 
 const files = { [`content/transcripts/${ENTRY.id}.txt`]: FULL }
 const long = { ...ENTRY, seconds: 5400, name: 'שם ארוך מאוד של שיעור '.repeat(8).trim(), issue: 12 }
 
-/** The texts of a YAML file that this project writes: "key: value", ">-" and one level of groups */
-function yaml(text) {
-  const out = {}
-  let group = null, open = null
-  for (const line of text.split('\n')) {
-    const [, indent, key, value] = /^( *)([\w]+):(?: (.*))?$/.exec(line) ?? []
-    if (key && !(open && indent.length > open.indent)) {
-      const into = indent ? out[group] : out
-      if (value === undefined) { group = key; out[key] = {}; open = null } else if (value === '>-') { into[key] = ''; open = { into, key, indent: indent.length } } else { into[key] = value; open = null }
-    } else if (open && line.trim()) open.into[open.key] += (open.into[open.key] ? ' ' : '') + line.trim()
-  }
-  return out
-}
-
-test('the text of a task holds what a volunteer needs', () => {
+test('the text of a task holds what a volunteer needs, in Hebrew', () => {
   const { title, body } = issue(ENTRY, CONFIG, 1234)
-  assert.equal(title, 'Write the summary of a recorded lesson: 4 January 2026, 10 minutes (2026-01-04)')
+  assert.equal(title, 'לסכם שיעור מוקלט: שיעור ראשון, 10 דקות (2026-01-04)')
+  assert.ok(body.includes('השיעור מ־4 בינואר 2026 נמשך 10 דקות'))
   assert.ok(body.includes(expected(ENTRY.id)))
   assert.ok(body.includes('https://github.com/someone/lessons/blob/main/content/transcripts/2026-01-04.txt'))
   assert.ok(body.includes('npm run check -- 2026-01-04'))
-  assert.ok(body.includes('הרב approves the summary'))
+  assert.ok(body.includes('האישור האחרון, לפני שהסיכום נכנס לספרייה: הרב.'))
   assert.ok(body.replace(/\s+/g, ' ').length > 600) // code-gemach doesn't list a shorter one
+  // GitHub shows a Hebrew line in its right order only inside such a part, and a command only outside of it
+  const outside = body.replace(/<div dir="rtl">\n\n[\s\S]*?\n\n<\/div>/g, '')
+  assert.ok(!/[א-ת]|div/.test(outside), outside)
+  assert.ok(outside.includes('npm run check -- 2026-01-04'))
 })
 
 test('without an answer to "who approves" it says so, and a lesson without a date has no date', () => {
-  const { title, body } = issue({ ...ENTRY, id: '007', date: null }, { ...CONFIG, approver: '' }, 10)
-  assert.equal(title, 'Write the summary of a recorded lesson: 10 minutes (007)')
-  assert.ok(body.includes('Somebody who knows the lesson approves the summary'))
+  const { title, body } = issue({ ...ENTRY, id: '007', date: null, seconds: 70 }, { ...CONFIG, approver: '' }, 10)
+  assert.equal(title, 'לסכם שיעור מוקלט: שיעור ראשון, דקה אחת (007)')
+  assert.ok(body.includes('השיעור נמשך דקה אחת'))
+  assert.ok(body.includes('האישור האחרון, לפני שהסיכום נכנס לספרייה: מי שמכיר את השיעור.'))
 })
 
 test('the files for code-gemach keep to its limits', () => {
@@ -69,6 +61,12 @@ test('texts are written only for lessons that are shared and have no summary', (
   assert.match(text, /Nothing was sent/)
   assert.deepEqual(readdirSync(join(lib.root, 'work/tasks')), ['2026-01-04.md'])
   assert.equal(lib.run('scripts/tasks.mjs', third.id).code, 1) // nobody could read the transcript
+})
+
+test('the number of words in a task is of what was said, without times, names and what was cut', () => {
+  const lib = library({ [`content/transcripts/${ENTRY.id}.txt`]: '[0:00] הרב: אחת שתיים שלוש.\n[0:05] (קטע אישי הושמט)\n[0:09] 2: ארבע.\n' })
+  assert.equal(lib.run('scripts/tasks.mjs', ENTRY.id).code, 0)
+  assert.match(lib.get(`work/tasks/${ENTRY.id}.md`), /לקרוא 4 מילים/)
 })
 
 test('nothing is opened or listed before the library says where it is and who approves', () => {

@@ -38,7 +38,8 @@ class FakeDrive(BaseHTTPRequestHandler):
         if url.path == "/list":
             if id not in self.lists:
                 return self.send_error(401)
-            rows = "".join(f'<div class="flip-entry" id="entry-{i}" tabindex="0" role="link"><div class="flip-entry-info"><a href="https://drive.google.com/{"drive/folders/" + i if folder else "file/d/" + i + "/view"}" '
+            links = {True: "drive.google.com/drive/folders/{}", False: "drive.google.com/file/d/{}/view", "doc": "docs.google.com/document/d/{}/edit"}
+            rows = "".join(f'<div class="flip-entry" id="entry-{i}" tabindex="0" role="link"><div class="flip-entry-info"><a href="https://{links[folder].format(i)}" '
                            f'target="_blank"><div class="flip-entry-title">{name}</div></a></div></div>' for i, name, folder in self.lists[id])
             return self.answer(f'<html><div class="flip-entries">{rows}</div></html>'.encode(), "text/html")
         if id not in self.files:
@@ -80,7 +81,6 @@ class Import(unittest.TestCase):
         patch = mock.patch.multiple(library, **paths)
         patch.start()
         self.addCleanup(patch.stop)
-        bring.ZIPS.clear()
 
     def run_import(self, *args):
         """(exit code, what was printed)"""
@@ -135,6 +135,16 @@ class Import(unittest.TestCase):
         self.assertEqual([e["id"] for e in library.catalog()], ["2026-01-14", "2026-01-21", "2026-01-28"])
         self.assertIn("A date from the file", text)
 
+    def test_a_recording_that_was_uploaded_twice_has_the_first_date(self):
+        place = self.dir / "in"
+        for n, (name, day) in enumerate({"דף יב": 12, "דף יא עד יב": 18, "דף יג": 25}.items()):
+            path = sound(place / f"{name}.mp3", 300 + max(n, 1) * 50)
+            os.utime(path, (1754900000 + day * 86400,) * 2)
+        code, text = self.run_import(place, "--min-minutes", 0)
+        self.assertEqual(code, 0, text)
+        self.assertEqual([(e["id"], e["name"]) for e in library.catalog()], [("2025-08-23", "דף יא עד יב"), ("2025-09-05", "דף יג")])
+        self.assertIn("the same recording under another name: 1", text)
+
     def test_a_name_with_last_years_date(self):
         place = self.dir / "in"
         sound(place / "שיעור ה שבט תשפה.mp3", 300, made="2026-01-23T19:00:00Z")  # it was 5786
@@ -143,6 +153,34 @@ class Import(unittest.TestCase):
         self.assertEqual([e["id"] for e in library.catalog()], ["2026-01-23", "2026-03-01"])
         self.assertIn("its name says 2025-02-03", text)
         self.assertIn("the recording itself says 2026-04-20", text)
+
+    def test_recordings_that_were_saved_without_an_extension(self):
+        place = self.dir / "in"
+        place.mkdir()
+        for n, (kind, name) in enumerate({"opus": "תענית - יט עמ' ב", "m4a": "תענית דף ב", "mp3": "שיעור 12.5", "wav": "שיעור 3", "aac": "שיעור 4", "flac": "שיעור ב.א"}.items()):
+            shutil.move(sound(self.dir / f"{n}.{kind}", 300 + n * 50), place / name)
+        (place / "רשימה").write_text("hello")
+        (place / "מקורות.pdf").write_text("hello")
+        with zipfile.ZipFile(self.dir / "drive.zip", "w") as z:
+            for path in place.iterdir():
+                z.write(path, f"תענית/{path.name}")
+        for source in (place, self.dir / "drive.zip"):
+            with self.subTest(source.name):
+                library.write_catalog([])
+                code, text = self.run_import(source, "--min-minutes", 0)
+                self.assertEqual(code, 0, text)
+                self.assertEqual(sorted(e["name"] for e in library.catalog()), sorted(["תענית - יט עמ' ב", "תענית דף ב", "שיעור 12.5", "שיעור 3", "שיעור 4", "שיעור ב.א"]))
+                self.assertEqual({library.recording(e["key"]).suffix for e in library.catalog()}, {".ogg", ".m4a", ".mp3", ".wav", ".aac", ".flac"})
+                self.assertIn("Left out, not a recording (.pdf, no extension): 2", text)
+
+    def test_a_place_without_recordings(self):
+        (self.dir / "in").mkdir()
+        (self.dir / "in" / "מקורות.pdf").write_text("hello")
+        code, text = self.run_import(self.dir / "in")
+        self.assertEqual(code, 0, text)
+        self.assertIn("Left out, not a recording (.pdf): 1", text)
+        self.assertIn("There is no recording there.", text)
+        self.assertNotIn("Nothing new", text)
 
     def test_a_length_that_the_file_only_lets_guess_is_measured(self):
         place = self.dir / "in"
@@ -230,9 +268,10 @@ class Import(unittest.TestCase):
 
     def test_a_drive_folder(self):
         one, two, three = (sound(self.dir / f"{n}.mp3", 300 + n * 100).read_bytes() for n in (1, 2, 3))
-        FakeDrive.lists = {FOLDER: [("fileONE1111111", "שיעור 1 &amp; פתיחה.mp3", False), (INNER, "הלכות", True), ("fileDOC1111111", "מקורות.pdf", False), (FOLDER, "קיצור לאותה תיקייה", True)],
-                           INNER: [("fileTWO1111111", "שיעור 5.1.2026.mp3", False)]}
-        FakeDrive.files = {"fileONE1111111": ("1.mp3", one), "fileTWO1111111": ("2.mp3", two)}
+        FakeDrive.lists = {FOLDER: [("fileONE1111111", "שיעור 1 &amp; פתיחה.mp3", False), (INNER, "הלכות", True), ("fileDOC1111111", "מקורות.pdf", False), (FOLDER, "קיצור לאותה תיקייה", True),
+                                    ("fileTXT1111111", "רשימה", False), ("fileGDOC111111", "רשימת השיעורים", "doc")],
+                           INNER: [("fileTWO1111111", "שיעור 5.1.2026", False)]}
+        FakeDrive.files = {"fileONE1111111": ("1.mp3", one), "fileTWO1111111": ("שיעור 5.1.2026", two), "fileTXT1111111": ("רשימה", b"hello")}
         FakeDrive.cut, FakeDrive.asked = {"fileTWO1111111"}, []
         server = ThreadingHTTPServer(("127.0.0.1", 0), FakeDrive)
         threading.Thread(target=server.serve_forever, daemon=True).start()
@@ -242,13 +281,15 @@ class Import(unittest.TestCase):
         with mock.patch.multiple(drive, LIST=f"{base}/list", FILE=f"{base}/file"), mock.patch("time.sleep"):
             link = f"https://drive.google.com/drive/folders/{FOLDER}?usp=sharing"
             code, text = self.run_import(link, "--dry-run")
-            self.assertIn("הלכות/שיעור 5.1.2026.mp3", text)
+            self.assertIn("הלכות/שיעור 5.1.2026", text)
             self.assertFalse([a for a in FakeDrive.asked if a[0] == "/file"])
             code, text = self.run_import(link, "--min-minutes", 0)
             self.assertEqual(code, 0, text)
             entries = library.catalog()
             self.assertEqual([(e["id"], e["name"], e.get("series")) for e in entries], [("2026-01-04", "שיעור 1 & פתיחה", None), ("2026-01-05", "שיעור 5.1.2026", "הלכות")])
             self.assertEqual(library.recording(entries[1]["key"]).read_bytes(), two)  # whole, although the connection broke
+            self.assertEqual(library.recording(entries[1]["key"]).suffix, ".mp3")  # its name in Drive has no extension
+            self.assertIn("Left out, not a recording (.pdf, Google document, no extension): 3", text)
             self.assertTrue(any(a[2] for a in FakeDrive.asked))
             self.assertNotIn("fileONE", library.CATALOG.read_text(encoding="utf-8"))  # the address of a recording isn't made public
 
@@ -259,9 +300,16 @@ class Import(unittest.TestCase):
             self.assertEqual([a[1] for a in FakeDrive.asked if a[0] == "/file"], ["fileNEW1111111"])
             self.assertEqual(len(library.catalog()), 3)
 
+            FakeDrive.lists[FOLDER].append(("fileCLOSED1111", "שיעור סגור", False))
+            code, text = self.run_import("--min-minutes", 0)  # one file that can't be downloaded doesn't stop the others
+            self.assertEqual(code, 1)
+            self.assertIn("Did not work: שיעור סגור: Google sent a page instead of the file", text)
+            self.assertNotIn("There is no recording there", text)
+
             code, text = self.run_import("https://drive.google.com/drive/folders/folderCLOSED111")
             self.assertEqual(code, 1)
             self.assertIn("Anyone with the link", text)
+            self.assertIn("import the ZIP files", text)  # whoever isn't the owner can't open it to everyone
 
     def test_a_zip_on_drive(self):
         data = io.BytesIO()

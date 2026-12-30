@@ -33,6 +33,7 @@ const QUESTION = `זה קטע מתמלול של שיעור שמלמדים לקב
 JSON: {"lines":[...]}`
 const BLOCK = 25 // lines in one question
 const OLLAMA = 'http://127.0.0.1:11434'
+const MORE = 3e9 // bytes that a model may take on top of what it took at first
 
 /** The models that Ollama has on this computer. The transcript isn't shared yet, so the ones that run in Ollama's cloud are left out. */
 export async function localModels() {
@@ -42,6 +43,18 @@ export async function localModels() {
   } catch {
     return []
   }
+}
+
+/** For Apple's chips there are models (their names end with "-mlx") that keep every question in memory: 0.7 GB for each of these, so after 13
+ * lessons one of them took 52 GB. A model that grows like that is let go, and Ollama loads it again for the next question. */
+const smallest = new Map()
+async function letGo(model) {
+  try {
+    const { size, size_vram } = (await (await fetch(`${OLLAMA}/api/ps`)).json()).models.find((m) => m.name === model)
+    const now = Math.max(size ?? 0, size_vram ?? 0)
+    smallest.set(model, Math.min(now, smallest.get(model) ?? now))
+    if (now - smallest.get(model) > MORE) await fetch(`${OLLAMA}/api/generate`, { method: 'POST', body: JSON.stringify({ model, keep_alive: 0 }) })
+  } catch {} // nobody knows how much it takes, and the answers are still good
 }
 
 /** By a language model on this computer.
@@ -68,6 +81,7 @@ export async function askModel(turns, end, model, progress = () => {}) {
       found = block // no clear answer: look at all of it
     }
     out.push(...[...new Set(found)].map(({ t, to, text }) => ({ t, to, why: model, text })))
+    await letGo(model)
     progress(Math.min(1, (i + BLOCK) / lines.length))
   }
   return out

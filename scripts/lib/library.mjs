@@ -1,5 +1,5 @@
 // Where everything is, and how far each lesson has come. Without packages, so that a volunteer can run the checks right after a clone.
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
 export const root = resolve(process.env.SHIUR_LIBRARY || join(import.meta.dirname, '../..'))
@@ -37,6 +37,16 @@ export const paths = {
   full: (key) => `work/transcripts/${key}.txt`,
   marks: (key) => `work/private/${key}.json`,
   earlier: (file) => `work/summaries/${file}`,
+}
+
+/** How to get a transcript, in a library that doesn't publish them. With an empty text, every approved transcript is public. */
+export const closed = (settings = config()) => settings?.transcripts?.trim() || ''
+
+/** The transcripts of such a library are where the others are too, but Git ignores them there: here, and wherever somebody puts a copy */
+export function keepClosed() {
+  const list = 'content/transcripts/.gitignore', ours = '*.txt\n', now = existsSync(at(list)) ? read(list) : null
+  if (closed() && now === null) write(list, ours)
+  if (!closed() && now === ours) rmSync(at(list)) // the library is open again
 }
 
 /** recorded, transcribed (only on the owner's computer), shared, summarized */

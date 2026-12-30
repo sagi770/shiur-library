@@ -5,6 +5,7 @@ export type Library = {
   speaker: string // the name that the main speaker has in the transcripts
   kinds: Record<string, { name: string; question?: boolean }>
   permission: string // who agreed to publish the lessons
+  transcripts?: string // how to get one, in a library that doesn't publish them
   rights: string // what others may do with the lessons themselves
   repo?: string // owner/name on GitHub: turns on the links for corrections
   credit?: { text: string; url: string }

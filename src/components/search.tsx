@@ -40,7 +40,7 @@ function Results({ hits, data, query }: { hits: Hit[]; data: SearchData; query: 
   )
 }
 
-export function Search({ speaker }: { speaker: string }) {
+export function Search({ speaker, closed }: { speaker: string; closed: boolean }) {
   const asked = useSearchParams().get('q') ?? ''
   const [words, setWords] = useState(asked)
   const query = useDeferredValue(words)
@@ -81,12 +81,12 @@ export function Search({ speaker }: { speaker: string }) {
     <>
       <form className="filters" role="search" onSubmit={(e) => e.preventDefault()}>
         <input type="search" value={words} onChange={(e) => setWords(e.target.value)} placeholder="מילה, מקור או נושא" aria-label="מה לחפש" autoFocus />
-        <label className="check"><input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} /> לחפש גם בתמלולים</label>
+        {!closed && <label className="check"><input type="checkbox" checked={deep} onChange={(e) => setDeep(e.target.checked)} /> לחפש גם בתמלולים</label>}
       </form>
       {failed && <p>נתוני החיפוש לא נטענו. כדאי לבדוק את החיבור ולרענן את העמוד.</p>}
       {data && typed && (
         <>
-          <p className="hint" role="status">{hits.length ? `${hits.length} מקומות בסיכומים` : 'המילים האלה לא מופיעות יחד בסיכומים.'}{!hits.length && !deep && ' אפשר לסמן חיפוש גם בתמלולים.'}</p>
+          <p className="hint" role="status">{hits.length ? `${hits.length} מקומות בסיכומים` : 'המילים האלה לא מופיעות יחד בסיכומים.'}{!hits.length && !deep && !closed && ' אפשר לסמן חיפוש גם בתמלולים.'}</p>
           <Results key={query} hits={hits} data={data} query={query} />
           {deep && (
             <section className="section">

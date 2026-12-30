@@ -1,7 +1,7 @@
 // Turns the content files into the data of the site: generated/ for the pages, public/data/ for what the browser loads on demand.
 // It runs before `npm run dev` and `npm run build`, and stops with a message when a content file is broken.
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import { at, catalog, config, json, name, paths, read } from './lib/library.mjs'
+import { at, catalog, closed, config, json, keepClosed, name, paths, read } from './lib/library.mjs'
 import { parseLesson, wordCount } from './lib/lesson.mjs'
 import { corrector, HIDDEN, readTurns } from './lib/transcript.mjs'
 
@@ -10,6 +10,7 @@ for (const folder of ['generated', 'public/data']) rmSync(at(folder), { recursiv
 for (const folder of ['generated/lessons', 'public/data/t']) mkdirSync(at(folder), { recursive: true })
 
 const { kinds } = config()
+keepClosed()
 const names = json('content/names.json', { same: {}, about: {} }) // of commentators and books: one spelling for each, and who it is
 const topicNames = json('content/topics.json', { same: {}, groups: [] })
 const terms = json('content/terms.json', {}) // names and terms that the speech model misspells in every lesson: none of the wrong ones is a word in Hebrew
@@ -17,7 +18,7 @@ const problems = []
 
 /** Short lines of the same speaker become one paragraph, with the corrections in them */
 function transcript(id, lesson) {
-  if (!existsSync(at(paths.shared(id)))) return null
+  if (closed() || !existsSync(at(paths.shared(id)))) return null
   const right = corrector(lesson?.fixes, terms)
   const out = []
   for (const [t, who, text] of readTurns(read(paths.shared(id)))) {

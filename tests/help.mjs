@@ -76,3 +76,17 @@ export function library(files = {}) {
     },
   }
 }
+
+/** The texts of a YAML file that this project writes: "key: value", ">-" and one level of groups */
+export function yaml(text) {
+  const out = {}
+  let group = null, open = null
+  for (const line of text.split('\n')) {
+    const [, indent, key, value] = /^( *)([\w]+):(?: (.*))?$/.exec(line) ?? []
+    if (key && !(open && indent.length > open.indent)) {
+      const into = indent ? out[group] : out
+      if (value === undefined) { group = key; out[key] = {}; open = null } else if (value === '>-') { into[key] = ''; open = { into, key, indent: indent.length } } else { into[key] = value; open = null }
+    } else if (open && line.trim()) open.into[open.key] += (open.into[open.key] ? ' ' : '') + line.trim()
+  }
+  return out
+}
